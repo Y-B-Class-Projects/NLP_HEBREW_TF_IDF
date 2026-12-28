@@ -1,271 +1,311 @@
-# HEBREW NLP TF-IDF
+# Hebrew Text Search and Classification
 
-TF-IDF and vod2vec on 3 types of files in Hebrew.
+How well can a computer search and sort Hebrew news articles, and does it help to break the words down first?
 
-* Type 1: Files with whole words (without punctuation).
+This project compares three ways of turning text into numbers (**TF-IDF**, **Doc2Vec** and **BERT**) on about 20,000 Hebrew news articles.
 
-* Type 2: Files with the roots of the words.
+## Key Findings
 
-* Type 3: Files with words broken to their roots ("שבמצח" => "שב מצח")
+- **TF-IDF won all nine comparisons.** With a small neural network it reached 73% to 88% accuracy, ahead of Doc2Vec (63% to 72%) and BERT (50% to 59%).
+- **Breaking words down made little difference.** With TF-IDF, whole words, split words and roots scored within about 4 points of each other.
+- **Clustering without labels did not work.** K-means stayed between 50% and 56%, close to a coin flip.
 
-Below are the results for the query
-`חמאס מלחמה עזה טיל טילים פלסטינים`
+The BERT model used here (`bert-base-nli-mean-tokens`) was trained on English, which probably explains its weak results. A Hebrew model would be a fairer test.
 
-The contents of the files can be viewed by clicking on them
+## The Data
 
-#### TF-IDF top 10 files for each category:
+There are 19,962 articles in three groups. The groups follow the order of the article IDs and do not overlap.
 
-|**Clean punctuation**| similarity |**PrefSufWords**| similarity |**RootWord**| similarity |
+| Group | Articles |
+| --- | ---: |
+| A | 6,203 |
+| B | 7,720 |
+| C | 6,039 |
+
+Every article comes in three forms:
+
+| Form | What it means | Folder |
+| --- | --- | --- |
+| Whole words | The original words, with punctuation separated | `docs/Clean_Punctuation` |
+| Split words | Prefixes and suffixes separated, such as "שבמצח" => "שב מצח" | `docs/prefSufWord` |
+| Roots | Words reduced to their roots | `docs/rootWord` |
+
+## How It Works
+
+1. **Clean:** remove digits, punctuation and Hebrew stop words. Stop words are removed for TF-IDF only.
+2. **Convert to vectors:** use TF-IDF (written from scratch, with document length normalization), Doc2Vec (Gensim) or BERT (Sentence Transformers).
+3. **Search:** rank the articles by cosine similarity to a query, using TF-IDF and Doc2Vec.
+4. **Tell the groups apart:** take two groups at a time and try to separate them with k-means and with a small neural network (Keras), trained on 80% of the articles and tested on the other 20%.
+
+## Results
+
+### Telling the groups apart
+
+Neural network accuracy on the test articles. The best score in each row is in bold.
+
+| Groups | Text form | TF-IDF | Doc2Vec | BERT |
+| --- | --- | ---: | ---: | ---: |
+| A vs. B | Whole words | **82.9%** | 62.9% | 59.0% |
+| A vs. B | Split words | **81.7%** | 64.0% | 56.8% |
+| A vs. B | Roots | **81.5%** | 63.4% | 56.1% |
+| A vs. C | Whole words | **88.2%** | 71.5% | 57.7% |
+| A vs. C | Split words | **86.9%** | 70.4% | 57.9% |
+| A vs. C | Roots | **87.6%** | 70.7% | 50.0% |
+| C vs. B | Whole words | **75.8%** | 64.5% | 55.7% |
+| C vs. B | Split words | **73.3%** | 62.7% | 54.8% |
+| C vs. B | Roots | **77.3%** | 64.2% | 55.2% |
+
+Always guessing the larger group would score 51% to 56%.
+
+The full scores, including F1, precision, recall and k-means, are in [`plots/results.txt`](plots/results.txt).
+
+### Search example
+
+The query was `חמאס מלחמה עזה טיל טילים פלסטינים` (Hamas, war, Gaza, missile, missiles, Palestinians). Click a file name to read the article.
+
+<details>
+<summary><b>Top 10 results with TF-IDF</b></summary>
+
+|Whole words| Similarity |Split words| Similarity |Roots| Similarity |
 | ------------- | ------------- | ------------- | ------------- |------------- | ------------- |
-| [2544137.txt](docs/Clean_Punctuation/2544137.txt)|0.6328771355794626| [2763273prefsuf.txt](docs/Clean_Punctuation/2763273.txt)|0.2369911739213888|[2516532root.txt](docs/Clean_Punctuation/2516532.txt)|0.25789237861633374|
-| [1763006.txt](docs/Clean_Punctuation/1763006.txt)|0.6028766297608992| [3224668prefsuf.txt](docs/Clean_Punctuation/3224668.txt)|0.2360844896168185|[1763006root.txt](docs/Clean_Punctuation/1763006.txt)|0.25522720092802675|
-| [3200525.txt](docs/Clean_Punctuation/3200525.txt)|0.5932105336176698| [1682206prefsuf.txt](docs/Clean_Punctuation/1682206.txt)|0.23207942157980932|[2763273root.txt](docs/Clean_Punctuation/2763273.txt)|0.24829179106946508|
-| [3224668.txt](docs/Clean_Punctuation/3224668.txt)|0.5529987921150823| [1716814prefsuf.txt](docs/Clean_Punctuation/1716814.txt)|0.21486838009209142|[2764728root.txt](docs/Clean_Punctuation/2764728.txt)|0.24366686574589502|
-| [2763273.txt](docs/Clean_Punctuation/2763273.txt)|0.5493357642260276| [3200181prefsuf.txt](docs/Clean_Punctuation/3200181.txt)|0.2141802599463245|[3224668root.txt](docs/Clean_Punctuation/3224668.txt)|0.23987286401430108|
-| [3227173.txt](docs/Clean_Punctuation/3227173.txt)|0.5298776018606244| [3227173prefsuf.txt](docs/Clean_Punctuation/3227173.txt)|0.21406999200178278|[2589060root.txt](docs/Clean_Punctuation/2589060.txt)|0.23731395822517332|
-| [2767441.txt](docs/Clean_Punctuation/2767441.txt)|0.5237825246168819| [2762821prefsuf.txt](docs/Clean_Punctuation/2762821.txt)|0.2089475380770338|[3044679root.txt](docs/Clean_Punctuation/3044679.txt)|0.2358677035792669|
-| [1863195.txt](docs/Clean_Punctuation/1863195.txt)|0.5081887327650091| [2544137prefsuf.txt](docs/Clean_Punctuation/2544137.txt)|0.20859923531448055|[3234654root.txt](docs/Clean_Punctuation/3234654.txt)|0.23536472642344508|
-| [3234654.txt](docs/Clean_Punctuation/3234654.txt)|0.5000208050141923| [2546411prefsuf.txt](docs/Clean_Punctuation/2546411.txt)|0.207481033009436|[3200181root.txt](docs/Clean_Punctuation/3200181.txt)|0.23139911815232295|
-| [2767820.txt](docs/Clean_Punctuation/2767820.txt)|0.49866617638441957| [1716669prefsuf.txt](docs/Clean_Punctuation/1716669.txt)|0.20698391367803537|[1716814root.txt](docs/Clean_Punctuation/1716814.txt)|0.22784591716399072|
+| [2544137.txt](docs/Clean_Punctuation/2544137.txt)|0.633 | [2763273prefsuf.txt](docs/Clean_Punctuation/2763273.txt)|0.237 |[2516532root.txt](docs/Clean_Punctuation/2516532.txt)|0.258 |
+| [1763006.txt](docs/Clean_Punctuation/1763006.txt)|0.603 | [3224668prefsuf.txt](docs/Clean_Punctuation/3224668.txt)|0.236 |[1763006root.txt](docs/Clean_Punctuation/1763006.txt)|0.255 |
+| [3200525.txt](docs/Clean_Punctuation/3200525.txt)|0.593 | [1682206prefsuf.txt](docs/Clean_Punctuation/1682206.txt)|0.232 |[2763273root.txt](docs/Clean_Punctuation/2763273.txt)|0.248 |
+| [3224668.txt](docs/Clean_Punctuation/3224668.txt)|0.553 | [1716814prefsuf.txt](docs/Clean_Punctuation/1716814.txt)|0.215 |[2764728root.txt](docs/Clean_Punctuation/2764728.txt)|0.244 |
+| [2763273.txt](docs/Clean_Punctuation/2763273.txt)|0.549 | [3200181prefsuf.txt](docs/Clean_Punctuation/3200181.txt)|0.214 |[3224668root.txt](docs/Clean_Punctuation/3224668.txt)|0.240 |
+| [3227173.txt](docs/Clean_Punctuation/3227173.txt)|0.530 | [3227173prefsuf.txt](docs/Clean_Punctuation/3227173.txt)|0.214 |[2589060root.txt](docs/Clean_Punctuation/2589060.txt)|0.237 |
+| [2767441.txt](docs/Clean_Punctuation/2767441.txt)|0.524 | [2762821prefsuf.txt](docs/Clean_Punctuation/2762821.txt)|0.209 |[3044679root.txt](docs/Clean_Punctuation/3044679.txt)|0.236 |
+| [1863195.txt](docs/Clean_Punctuation/1863195.txt)|0.508 | [2544137prefsuf.txt](docs/Clean_Punctuation/2544137.txt)|0.209 |[3234654root.txt](docs/Clean_Punctuation/3234654.txt)|0.235 |
+| [3234654.txt](docs/Clean_Punctuation/3234654.txt)|0.500 | [2546411prefsuf.txt](docs/Clean_Punctuation/2546411.txt)|0.207 |[3200181root.txt](docs/Clean_Punctuation/3200181.txt)|0.231 |
+| [2767820.txt](docs/Clean_Punctuation/2767820.txt)|0.499 | [1716669prefsuf.txt](docs/Clean_Punctuation/1716669.txt)|0.207 |[1716814root.txt](docs/Clean_Punctuation/1716814.txt)|0.228 |
 
+</details>
 
+<details>
+<summary><b>Top 10 results with Doc2Vec</b></summary>
 
-#### doc2vec top 10 files for each category:
-
-|**Clean punctuation**| similarity |**PrefSufWords**| similarity |**RootWord**| similarity |
+|Whole words| Similarity |Split words| Similarity |Roots| Similarity |
 | ------------- | ------------- | ------------- | ------------- |------------- | ------------- |
-| [2815711.txt](docs/Clean_Punctuation/2815711.txt)|0.8379393219947815 | [3215204prefsuf.txt](docs/Clean_Punctuation/3215204.txt)|0.8451696634292603| [2654951root.txt](docs/Clean_Punctuation/2654951.txt)|0.8426624536514282|
-| [3184780.txt](docs/Clean_Punctuation/3184780.txt)|0.8259774446487427 | [1811559prefsuf.txt](docs/Clean_Punctuation/1811559.txt)|0.8209106922149658| [3204941root.txt](docs/Clean_Punctuation/3204941.txt)|0.8411526679992676|
-| [1608580.txt](docs/Clean_Punctuation/1608580.txt)|0.8181542754173279 | [1811562prefsuf.txt](docs/Clean_Punctuation/1811562.txt)|0.8071666955947876| [1811562root.txt](docs/Clean_Punctuation/1811562.txt)|0.814696192741394|
-| [1743096.txt](docs/Clean_Punctuation/1743096.txt)|0.8105580806732178 | [3225440prefsuf.txt](docs/Clean_Punctuation/3225440.txt)|0.7961132526397705| [1853284root.txt](docs/Clean_Punctuation/1853284.txt)|0.8077710866928101|
-| [3244484.txt](docs/Clean_Punctuation/3244484.txt)|0.8082942366600037 | [3218931prefsuf.txt](docs/Clean_Punctuation/3218931.txt)|0.7953389286994934| [2649467root.txt](docs/Clean_Punctuation/2649467.txt)|0.8067579865455627|
-| [3206106.txt](docs/Clean_Punctuation/3206106.txt)|0.8035317659378052 | [2759660prefsuf.txt](docs/Clean_Punctuation/2759660.txt)|0.7943722605705261| [3164207root.txt](docs/Clean_Punctuation/3164207.txt)|0.79481041431427|
-| [3173668.txt](docs/Clean_Punctuation/3173668.txt)|0.8018320798873901 | [2771551prefsuf.txt](docs/Clean_Punctuation/2771551.txt)|0.7932097315788269| [3125850root.txt](docs/Clean_Punctuation/3125850.txt)|0.7935506105422974|
-| [3026879.txt](docs/Clean_Punctuation/3026879.txt)|0.794529378414154|  [3215394prefsuf.txt](docs/Clean_Punctuation/3215394.txt)|0.7927966713905334| [3173668root.txt](docs/Clean_Punctuation/3173668.txt)|0.7855309844017029|
-| [3036123.txt](docs/Clean_Punctuation/3036123.txt)|0.7933730483055115 | [2931445prefsuf.txt](docs/Clean_Punctuation/2931445.txt)|0.7896900773048401| [1811559root.txt](docs/Clean_Punctuation/1811559.txt)|0.7811357975006104|
-| [2683497.txt](docs/Clean_Punctuation/2683497.txt)|0.7872658371925354 | [1544126prefsuf.txt](docs/Clean_Punctuation/1544126.txt)|0.7872987389564514| [3209043root.txt](docs/Clean_Punctuation/3209043.txt)|0.776106595993042|
+| [2815711.txt](docs/Clean_Punctuation/2815711.txt)|0.838 | [3215204prefsuf.txt](docs/Clean_Punctuation/3215204.txt)|0.845 | [2654951root.txt](docs/Clean_Punctuation/2654951.txt)|0.843 |
+| [3184780.txt](docs/Clean_Punctuation/3184780.txt)|0.826 | [1811559prefsuf.txt](docs/Clean_Punctuation/1811559.txt)|0.821 | [3204941root.txt](docs/Clean_Punctuation/3204941.txt)|0.841 |
+| [1608580.txt](docs/Clean_Punctuation/1608580.txt)|0.818 | [1811562prefsuf.txt](docs/Clean_Punctuation/1811562.txt)|0.807 | [1811562root.txt](docs/Clean_Punctuation/1811562.txt)|0.815 |
+| [1743096.txt](docs/Clean_Punctuation/1743096.txt)|0.811 | [3225440prefsuf.txt](docs/Clean_Punctuation/3225440.txt)|0.796 | [1853284root.txt](docs/Clean_Punctuation/1853284.txt)|0.808 |
+| [3244484.txt](docs/Clean_Punctuation/3244484.txt)|0.808 | [3218931prefsuf.txt](docs/Clean_Punctuation/3218931.txt)|0.795 | [2649467root.txt](docs/Clean_Punctuation/2649467.txt)|0.807 |
+| [3206106.txt](docs/Clean_Punctuation/3206106.txt)|0.804 | [2759660prefsuf.txt](docs/Clean_Punctuation/2759660.txt)|0.794 | [3164207root.txt](docs/Clean_Punctuation/3164207.txt)|0.795 |
+| [3173668.txt](docs/Clean_Punctuation/3173668.txt)|0.802 | [2771551prefsuf.txt](docs/Clean_Punctuation/2771551.txt)|0.793 | [3125850root.txt](docs/Clean_Punctuation/3125850.txt)|0.794 |
+| [3026879.txt](docs/Clean_Punctuation/3026879.txt)|0.795 |  [3215394prefsuf.txt](docs/Clean_Punctuation/3215394.txt)|0.793 | [3173668root.txt](docs/Clean_Punctuation/3173668.txt)|0.786 |
+| [3036123.txt](docs/Clean_Punctuation/3036123.txt)|0.793 | [2931445prefsuf.txt](docs/Clean_Punctuation/2931445.txt)|0.790 | [1811559root.txt](docs/Clean_Punctuation/1811559.txt)|0.781 |
+| [2683497.txt](docs/Clean_Punctuation/2683497.txt)|0.787 | [1544126prefsuf.txt](docs/Clean_Punctuation/1544126.txt)|0.787 | [3209043root.txt](docs/Clean_Punctuation/3209043.txt)|0.776 |
 
----
-### Groups A, B  clean punctuation `TF-IDF`
+</details>
 
-![alt text](plots/A,%20B%20Clean_Punctuation%20TF-IDF.png)
+### All plots
 
+Each plot shows the k-means clusters next to the real groups.
 
-![alt text](plots/A,%20B%20Clean_Punctuation%20TF-IDF_table.jpeg)
+<details>
+<summary><b>Groups A vs. B</b></summary>
 
----
-### Groups A, B  clean punctuation `doc2vec`
+#### Whole words, TF-IDF
 
+![TF-IDF plot, whole words, groups A, B](plots/A,%20B%20Clean_Punctuation%20TF-IDF.png)
 
-![alt text](plots/A,%20B%20Clean_Punctuation%20doc2vec.png)
+![TF-IDF scores, whole words, groups A, B](plots/A,%20B%20Clean_Punctuation%20TF-IDF_table.jpeg)
 
+#### Whole words, Doc2Vec
 
-![alt text](plots/A,%20B%20Clean_Punctuation%20doc2vec_table.jpeg)
+![Doc2Vec plot, whole words, groups A, B](plots/A,%20B%20Clean_Punctuation%20doc2vec.png)
 
----
-### Groups A, B  clean punctuation `BERT`
+![Doc2Vec scores, whole words, groups A, B](plots/A,%20B%20Clean_Punctuation%20doc2vec_table.jpeg)
 
-![alt text](plots/A,%20B%20Clean_Punctuation%20BERT.png)
+#### Whole words, BERT
 
-![alt text](plots/A,%20B%20Clean_Punctuation%20BERT_table.jpeg)
+![BERT plot, whole words, groups A, B](plots/A,%20B%20Clean_Punctuation%20BERT.png)
 
----
-### Groups A, B  prefSufWord `TF-IDF`
+![BERT scores, whole words, groups A, B](plots/A,%20B%20Clean_Punctuation%20BERT_table.jpeg)
 
-![alt text](plots/A,%20B%20prefSufWord%20TF-IDF.png)
+#### Split words, TF-IDF
 
+![TF-IDF plot, split words, groups A, B](plots/A,%20B%20prefSufWord%20TF-IDF.png)
 
-![alt text](plots/A,%20B%20prefSufWord%20TF-IDF_table.jpeg)
+![TF-IDF scores, split words, groups A, B](plots/A,%20B%20prefSufWord%20TF-IDF_table.jpeg)
 
----
-### Groups A, B  prefSufWord `doc2vec`
+#### Split words, Doc2Vec
 
-![alt text](plots/A,%20B%20prefSufWord%20doc2vec.png)
+![Doc2Vec plot, split words, groups A, B](plots/A,%20B%20prefSufWord%20doc2vec.png)
 
+![Doc2Vec scores, split words, groups A, B](plots/A,%20B%20prefSufWord%20doc2vec_table.jpeg)
 
-![alt text](plots/A,%20B%20prefSufWord%20doc2vec_table.jpeg)
+#### Split words, BERT
 
----
-### Groups A, B  prefSufWord `BERT`
+![BERT plot, split words, groups A, B](plots/A,%20B%20prefSufWord%20BERT.png)
 
-![alt text](plots/A,%20B%20prefSufWord%20BERT.png)
+![BERT scores, split words, groups A, B](plots/A,%20B%20prefSufWord%20BERT_table.jpeg)
 
+#### Roots, TF-IDF
 
-![alt text](plots/A,%20B%20prefSufWord%20BERT_table.jpeg)
+![TF-IDF plot, roots, groups A, B](plots/A,%20B%20rootWord%20TF-IDF.png)
 
----
-### Groups A, B  rootWord `TF-IDF`
+![TF-IDF scores, roots, groups A, B](plots/A,%20B%20rootWord%20TF-IDF_table.jpeg)
 
-![alt text](plots/A,%20B%20rootWord%20TF-IDF.png)
+#### Roots, Doc2Vec
 
+![Doc2Vec plot, roots, groups A, B](plots/A,%20B%20rootWord%20doc2vec.png)
 
-![alt text](plots/A,%20B%20rootWord%20TF-IDF_table.jpeg)
+![Doc2Vec scores, roots, groups A, B](plots/A,%20B%20rootWord%20doc2vec_table.jpeg)
 
----
-### Groups A, B  rootWord `doc2vec`
+#### Roots, BERT
 
-![alt text](plots/A,%20B%20rootWord%20doc2vec.png)
+![BERT plot, roots, groups A, B](plots/A,%20B%20rootWord%20BERT.png)
 
+![BERT scores, roots, groups A, B](plots/A,%20B%20rootWord%20BERT_table.jpeg)
 
-![alt text](plots/A,%20B%20rootWord%20doc2vec_table.jpeg)
+</details>
 
----
-### Groups A, B  rootWord `BERT`
+<details>
+<summary><b>Groups A vs. C</b></summary>
 
-![alt text](plots/A,%20B%20rootWord%20BERT.png)
+#### Whole words, TF-IDF
 
+![TF-IDF plot, whole words, groups A, C](plots/A,%20C%20Clean_Punctuation%20TF-IDF.png)
 
-![alt text](plots/A,%20B%20rootWord%20BERT_table.jpeg)
+![TF-IDF scores, whole words, groups A, C](plots/A,%20C%20Clean_Punctuation%20TF-IDF_table.jpeg)
 
----
-### Groups A, C  clean punctuation `TF-IDF`
+#### Whole words, Doc2Vec
 
-![alt text](plots/A,%20C%20Clean_Punctuation%20TF-IDF.png)
+![Doc2Vec plot, whole words, groups A, C](plots/A,%20C%20Clean_Punctuation%20doc2vec.png)
 
+![Doc2Vec scores, whole words, groups A, C](plots/A,%20C%20Clean_Punctuation%20doc2vec_table.jpeg)
 
-![alt text](plots/A,%20C%20Clean_Punctuation%20TF-IDF_table.jpeg)
+#### Whole words, BERT
 
----
-### Groups A, C  clean punctuation `doc2vec`
+![BERT plot, whole words, groups A, C](plots/A,%20C%20Clean_Punctuation%20BERT.png)
 
-![alt text](plots/A,%20C%20Clean_Punctuation%20doc2vec.png)
+![BERT scores, whole words, groups A, C](plots/A,%20C%20Clean_Punctuation%20BERT_table.jpeg)
 
+#### Split words, TF-IDF
 
-![alt text](plots/A,%20C%20Clean_Punctuation%20doc2vec_table.jpeg)
+![TF-IDF plot, split words, groups A, C](plots/A,%20C%20prefSufWord%20TF-IDF.png)
 
----
-### Groups A, C  clean punctuation `BERT`
+![TF-IDF scores, split words, groups A, C](plots/A,%20C%20prefSufWord%20TF-IDF_table.jpeg)
 
-![alt text](plots/A,%20C%20Clean_Punctuation%20BERT.png)
+#### Split words, Doc2Vec
 
+![Doc2Vec plot, split words, groups A, C](plots/A,%20C%20prefSufWord%20doc2vec.png)
 
-![alt text](plots/A,%20C%20Clean_Punctuation%20BERT_table.jpeg)
+![Doc2Vec scores, split words, groups A, C](plots/A,%20C%20prefSufWord%20doc2vec_table.jpeg)
 
----
-### Groups A, C  prefSufWord `TF-IDF`
+#### Split words, BERT
 
-![alt text](plots/A,%20C%20prefSufWord%20TF-IDF.png)
+![BERT plot, split words, groups A, C](plots/A,%20C%20prefSufWord%20BERT.png)
 
+![BERT scores, split words, groups A, C](plots/A,%20C%20prefSufWord%20BERT_table.jpeg)
 
-![alt text](plots/A,%20C%20prefSufWord%20TF-IDF_table.jpeg)
+#### Roots, TF-IDF
 
----
-### Groups A, C  prefSufWord `doc2vec`
+![TF-IDF plot, roots, groups A, C](plots/A,%20C%20rootWord%20TF-IDF.png)
 
-![alt text](plots/A,%20C%20prefSufWord%20doc2vec.png)
+![TF-IDF scores, roots, groups A, C](plots/A,%20C%20rootWord%20TF-IDF_table.jpeg)
 
+#### Roots, Doc2Vec
 
-![alt text](plots/A,%20C%20prefSufWord%20doc2vec_table.jpeg)
+![Doc2Vec plot, roots, groups A, C](plots/A,%20C%20rootWord%20doc2vec.png)
 
----
-### Groups A, C  prefSufWord `BERT`
+![Doc2Vec scores, roots, groups A, C](plots/A,%20C%20rootWord%20doc2vec_table.jpeg)
 
-![alt text](plots/A,%20C%20prefSufWord%20BERT.png)
+#### Roots, BERT
 
+![BERT plot, roots, groups A, C](plots/A,%20C%20rootWord%20BERT.png)
 
-![alt text](plots/A,%20C%20prefSufWord%20BERT_table.jpeg)
+![BERT scores, roots, groups A, C](plots/A,%20C%20rootWord%20BERT_table.jpeg)
 
----
-### Groups A, C  rootWord `TF-IDF`
+</details>
 
-![alt text](plots/A,%20C%20rootWord%20TF-IDF.png)
+<details>
+<summary><b>Groups C vs. B</b></summary>
 
+#### Whole words, TF-IDF
 
-![alt text](plots/A,%20C%20rootWord%20TF-IDF_table.jpeg)
+![TF-IDF plot, whole words, groups C, B](plots/C,%20B%20Clean_Punctuation%20TF-IDF.png)
 
----
-### Groups A, C  rootWord `doc2vec`
+![TF-IDF scores, whole words, groups C, B](plots/C,%20B%20Clean_Punctuation%20TF-IDF_table.jpeg)
 
-![alt text](plots/A,%20C%20rootWord%20doc2vec.png)
+#### Whole words, Doc2Vec
 
+![Doc2Vec plot, whole words, groups C, B](plots/C,%20B%20Clean_Punctuation%20doc2vec.png)
 
-![alt text](plots/A,%20C%20rootWord%20doc2vec_table.jpeg)
+![Doc2Vec scores, whole words, groups C, B](plots/C,%20B%20Clean_Punctuation%20doc2vec_table.jpeg)
 
----
-### Groups A, C  rootWord `BERT`
+#### Whole words, BERT
 
-![alt text](plots/A,%20C%20rootWord%20BERT.png)
+![BERT plot, whole words, groups C, B](plots/C,%20B%20Clean_Punctuation%20BERT.png)
 
+![BERT scores, whole words, groups C, B](plots/C,%20B%20Clean_Punctuation%20BERT_table.jpeg)
 
-![alt text](plots/A,%20C%20rootWord%20BERT_table.jpeg)
+#### Split words, TF-IDF
 
----
-### Groups C, B  clean punctuation `TF-IDF`
+![TF-IDF plot, split words, groups C, B](plots/C,%20B%20prefSufWord%20TF-IDF.png)
 
-![alt text](plots/C,%20B%20Clean_Punctuation%20TF-IDF.png)
+![TF-IDF scores, split words, groups C, B](plots/C,%20B%20prefSufWord%20TF-IDF_table.jpeg)
 
+#### Split words, Doc2Vec
 
-![alt text](plots/C,%20B%20Clean_Punctuation%20TF-IDF_table.jpeg)
+![Doc2Vec plot, split words, groups C, B](plots/C,%20B%20prefSufWord%20doc2vec.png)
 
----
-### Groups C, B  clean punctuation `doc2vec`
+![Doc2Vec scores, split words, groups C, B](plots/C,%20B%20prefSufWord%20doc2vec_table.jpeg)
 
-![alt text](plots/C,%20B%20Clean_Punctuation%20doc2vec.png)
+#### Split words, BERT
 
+![BERT plot, split words, groups C, B](plots/C,%20B%20prefSufWord%20BERT.png)
 
-![alt text](plots/C,%20B%20Clean_Punctuation%20doc2vec_table.jpeg)
+![BERT scores, split words, groups C, B](plots/C,%20B%20prefSufWord%20BERT_table.jpeg)
 
----
-### Groups C, B  clean punctuation `BERT`
+#### Roots, TF-IDF
 
-![alt text](plots/C,%20B%20Clean_Punctuation%20BERT.png)
+![TF-IDF plot, roots, groups C, B](plots/C,%20B%20rootWord%20TF-IDF.png)
 
+![TF-IDF scores, roots, groups C, B](plots/C,%20B%20rootWord%20TF-IDF_table.jpeg)
 
-![alt text](plots/C,%20B%20Clean_Punctuation%20BERT_table.jpeg)
+#### Roots, Doc2Vec
 
----
-### Groups C, B  prefSufWord `TF-IDF`
+![Doc2Vec plot, roots, groups C, B](plots/C,%20B%20rootWord%20doc2vec.png)
 
-![alt text](plots/C,%20B%20prefSufWord%20TF-IDF.png)
+![Doc2Vec scores, roots, groups C, B](plots/C,%20B%20rootWord%20doc2vec_table.jpeg)
 
+#### Roots, BERT
 
-![alt text](plots/C,%20B%20prefSufWord%20TF-IDF_table.jpeg)
+![BERT plot, roots, groups C, B](plots/C,%20B%20rootWord%20BERT.png)
 
----
-### Groups C, B  prefSufWord `doc2vec`
+![BERT scores, roots, groups C, B](plots/C,%20B%20rootWord%20BERT_table.jpeg)
 
-![alt text](plots/C,%20B%20prefSufWord%20doc2vec.png)
+</details>
 
+## Getting Started
 
-![alt text](plots/C,%20B%20prefSufWord%20doc2vec_table.jpeg)
+The code uses Windows-style file paths, so it runs on Windows as is.
 
----
-### Groups C, B  prefSufWord `BERT`
+```bash
+git clone https://github.com/Y-B-Class-Projects/NLP_HEBREW_TF_IDF.git
+cd NLP_HEBREW_TF_IDF
+pip install numpy pandas scipy scikit-learn matplotlib seaborn tqdm nltk gensim sentence-transformers keras tensorflow dataframe-image
+python main.py
+```
 
-![alt text](plots/C,%20B%20prefSufWord%20BERT.png)
+By default, `main.py` runs the group comparison. To run the search example, call `EX_3_2_code()` in `main()`.
 
+The project was written in early 2022, so newer library versions may need small changes.
 
-![alt text](plots/C,%20B%20prefSufWord%20BERT_table.jpeg)
+## Project Structure
 
----
-### Groups C, B  rootWord `TF-IDF`
+| File | Purpose |
+| --- | --- |
+| `main.py` | Runs the experiments |
+| `tfidf.py` | TF-IDF, written from scratch |
+| `doc2vec.py` | Doc2Vec vectors and search |
+| `BERT.py` | BERT vectors |
+| `utils.py` | Reading files, k-means, the neural network and plots |
+| `data.csv` | The group of each article |
 
-![alt text](plots/C,%20B%20rootWord%20TF-IDF.png)
+## Authors
 
-
-![alt text](plots/C,%20B%20rootWord%20TF-IDF_table.jpeg)
-
----
-### Groups C, B  rootWord `doc2vec`
-
-![alt text](plots/C,%20B%20rootWord%20doc2vec.png)
-
-
-![alt text](plots/C,%20B%20rootWord%20doc2vec_table.jpeg)
-
----
-
-### Groups C, B  rootWord `BERT`
-
-![alt text](plots/C,%20B%20rootWord%20BERT.png)
-
-
-![alt text](plots/C,%20B%20rootWord%20BERT_table.jpeg)
-
----
-
-
-
-
-
-
+Baruch Baksht and Israel Rolnik, as part of an Information Retrieval course at the Jerusalem College of Technology.
